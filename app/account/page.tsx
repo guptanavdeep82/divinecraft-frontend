@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Screen } from "@/components/Screen";
+import { AccountPanel } from "@/components/AccountPanel";
 
 export const metadata: Metadata = {
   title: "My account",
-  description: "Your Thakurji profiles, orders, quotes and festival reminders.",
+  description: "Your DivineKraft orders and tracking.",
 };
 
 export default function Page() {
-  return <Screen name="account" />;
+  return <AccountPanel />;
 }

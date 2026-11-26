@@ -2,6 +2,107 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import type { CatalogProduct, HomeBanner, HomeReview, HomeVideo } from "@/lib/catalog";
+
+type RailItem = {
+  slug: string;
+  name: string;
+  tier: string;
+  eta: string;
+  badge: string;
+  badgeColor: string;
+  price: string;
+  image: string;
+};
+
+type HomeData = {
+  whatsapp: string;
+  banners: HomeBanner[];
+  tabs: { name: string; products: CatalogProduct[] }[];
+  reviews?: HomeReview[];
+  videos?: HomeVideo[];
+};
+
+const FALLBACK_REVIEWS: HomeReview[] = [
+  { name: "Meera Sharma", city: "Jaipur", quote: "The peela poshak arrived packed like a seva box. The mukut sits flat, and the zari has not snagged once.", rating: 5 },
+  { name: "Radha Agarwal", city: "Vrindavan", quote: "We sent His inches on WhatsApp and the Janmashtami poshak came back to that size, name stitched in Devanagari.", rating: 5 },
+  { name: "Ankit Mishra", city: "Lucknow", quote: "Ivory and moti for Vivah Panchami. Quiet work. The stones do not shout over the silk.", rating: 5 },
+];
+
+const FALLBACK_VIDEOS: HomeVideo[] = [
+  { label: "POSHAK", title: "Mor Mukut Peela", poster: "/images/99c51cc19ef35e1464d8d2573846f133.jpg", video: null, href: "/product/mor-mukut-peela-poshak" },
+  { label: "MUKUT", title: "Mayur Rang", poster: "/images/b5989acf165fdf017276f956966c1925.jpg", video: null, href: "/product/mayur-rang" },
+  { label: "JODI", title: "Hans Jodi Stone", poster: "/images/d366a4f2ddf15f4b6365b213c0a74bab.jpg", video: null, href: "/product/hans-jodi-stone" },
+  { label: "ZARI", title: "Mor Chakra Zardozi", poster: "/images/e05eea7b0a24cbccba1fc7ecd402ba53.jpg", video: null, href: "/product/mor-chakra-zardozi" },
+  { label: "SARDI", title: "Shahi Mor Velvet", poster: "/images/00f81a265cffcaef86d2d0fd56a349a7.jpg", video: null, href: "/product/shahi-mor-velvet" },
+  { label: "VIVAH", title: "Moti Hans Ivory", poster: "/images/099df3db2817e17bf0bce51733883d0c.jpg", video: null, href: "/product/moti-hans-ivory" },
+];
+
+function youtubeId(url: string) {
+  return url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{6,})/)?.[1] ?? null;
+}
+
+function Filmstrip({ videos }: { videos: HomeVideo[] }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<HomeVideo | null>(null);
+  const playing = open?.video ? youtubeId(open.video) : null;
+
+  function move(direction: number) {
+    const row = scroller.current;
+    const card = row?.querySelector("article");
+    if (!row || !card) return;
+    row.scrollBy({ left: direction * (card.getBoundingClientRect().width + 8), behavior: "smooth" });
+  }
+
+  return (
+    <section className="dk-v5-reel">
+      <div className="dk-v5-head">
+        <div>
+          <h2>See the seva</h2>
+          <p>Poshak, mukut, zari and the festival sets, up close.</p>
+        </div>
+      </div>
+      <div className="dk-v5-reel-stage">
+        <button type="button" className="dk-v5-reel-arrow is-prev" aria-label="Previous" onClick={() => move(-1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" /></svg>
+        </button>
+        <div className="dk-v5-reel-row" ref={scroller}>
+          {videos.map((clip) => {
+            const file = clip.video && !youtubeId(clip.video) ? clip.video : null;
+            const body = (
+              <>
+                {file ? <video src={file} poster={clip.poster} muted loop playsInline autoPlay /> : <img src={clip.poster} alt="" />}
+                <b>{clip.label}</b>
+              </>
+            );
+            return (
+              <article key={clip.title}>
+                {clip.video ? (
+                  <button type="button" aria-label={clip.title} onClick={() => setOpen(clip)}>{body}</button>
+                ) : (
+                  <Link href={clip.href || "/collections"} aria-label={clip.title}>{body}</Link>
+                )}
+              </article>
+            );
+          })}
+        </div>
+        <button type="button" className="dk-v5-reel-arrow is-next" aria-label="Next" onClick={() => move(1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6" /></svg>
+        </button>
+      </div>
+      {open?.video ? (
+        <div className="dk-v5-stage" role="dialog" aria-modal="true" aria-label={open.title}>
+          <button type="button" onClick={() => setOpen(null)}>Close</button>
+          {playing ? (
+            <iframe src={`https://www.youtube.com/embed/${playing}?autoplay=1`} title={open.title} allow="autoplay; encrypted-media" allowFullScreen />
+          ) : (
+            <video src={open.video} poster={open.poster} controls autoPlay />
+          )}
+        </div>
+      ) : null}
+    </section>
+  );
+}
 
 const SLIDES = [
   {
@@ -80,6 +181,19 @@ const LISTS = [
   ],
 ] as const;
 
+function toRail(product: CatalogProduct): RailItem {
+  return {
+    slug: product.slug,
+    name: product.name,
+    tier: product.tier ?? "",
+    eta: product.eta ?? "",
+    badge: product.badge ?? "",
+    badgeColor: product.badge_color,
+    price: product.price_label,
+    image: product.image,
+  };
+}
+
 const TABS = ["Bestsellers", "New arrivals", "Fastest delivery", "Sardi Seva", "Vivah Panchami picks"];
 const NAMES = ["लल्ला", "कान्हा", "गोपाल", "Lalla", "Kanha"];
 const COLOURS = [
@@ -93,12 +207,33 @@ const COLOURS = [
   ["#7A1E2C", "Maroon"],
 ];
 
-export function HomePage() {
+export function HomePage({ home }: { home?: HomeData | null }) {
+  const slides = home?.banners?.length ? home.banners : SLIDES;
+  const tabNames = home?.tabs?.length ? home.tabs.map((tab) => tab.name) : [...TABS];
+  const lists: RailItem[][] = home?.tabs?.length
+    ? home.tabs.map((tab) => tab.products.map(toRail))
+    : LISTS.map((list) =>
+        list.map((item) => ({
+          slug: "mor-mukut-peela-poshak",
+          name: item[1],
+          tier: item[2],
+          eta: item[3],
+          badge: item[4],
+          badgeColor: item[5],
+          price: item[6],
+          image: `/images/${item[0]}.jpg`,
+        })),
+      );
+  const whatsapp = home?.whatsapp || "918285003300";
+  const reviews = home ? home.reviews ?? [] : FALLBACK_REVIEWS;
+  const videos = home?.videos?.length ? home.videos : home ? [] : FALLBACK_VIDEOS;
   const [slide, setSlide] = useState(0);
   const [tab, setTab] = useState(0);
   const [name, setName] = useState("लल्ला");
   const rail = useRef<HTMLDivElement>(null);
-  const current = SLIDES[slide];
+  const safeSlide = slide % slides.length;
+  const current = slides[safeSlide];
+  const railItems = lists[tab] ?? lists[0] ?? [];
 
   return (
     <main className="dk-v5">
@@ -113,13 +248,13 @@ export function HomePage() {
           </div>
           <em>{current.note}</em>
           <div className="dk-v5-dots">
-            <button type="button" aria-label="Previous slide" onClick={() => setSlide((slide + SLIDES.length - 1) % SLIDES.length)}>‹</button>
-            {SLIDES.map((item, index) => (
+            <button type="button" aria-label="Previous slide" onClick={() => setSlide((safeSlide + slides.length - 1) % slides.length)}>‹</button>
+            {slides.map((item, index) => (
               <button key={item.title} type="button" aria-label={`Show slide ${index + 1}`} onClick={() => setSlide(index)}>
-                <i className={index === slide ? "is-on" : undefined} />
+                <i className={index === safeSlide ? "is-on" : undefined} />
               </button>
             ))}
-            <button type="button" aria-label="Next slide" onClick={() => setSlide((slide + 1) % SLIDES.length)}>›</button>
+            <button type="button" aria-label="Next slide" onClick={() => setSlide((safeSlide + 1) % slides.length)}>›</button>
           </div>
         </div>
         <div className="dk-v5-hero-art">
@@ -128,7 +263,7 @@ export function HomePage() {
             <img src={current.img} alt={current.alt} />
           </div>
           <div className="dk-v5-orb dk-v5-orb-sm">
-            <img src={current.img2} alt="" />
+            <img src={current.img2 || current.img} alt="" />
           </div>
         </div>
       </section>
@@ -185,7 +320,7 @@ export function HomePage() {
           <Link href="/collections">See all →</Link>
         </div>
         <div className="dk-v5-tabs" role="tablist">
-          {TABS.map((label, index) => (
+          {tabNames.map((label, index) => (
             <button key={label} type="button" role="tab" aria-selected={tab === index} className={tab === index ? "is-on" : undefined} onClick={() => setTab(index)}>
               {label}
             </button>
@@ -194,17 +329,17 @@ export function HomePage() {
         <div className="dk-v5-rail-wrap">
           <button type="button" aria-label="Scroll left" onClick={() => rail.current?.scrollBy({ left: -280, behavior: "smooth" })}>‹</button>
           <div className="dk-v5-rail" ref={rail}>
-            {LISTS[tab].map((item) => (
-              <article key={item[1]}>
-                <Link href="/product/mor-mukut-peela-poshak">
-                  <img src={`/images/${item[0]}.jpg`} alt={item[1]} />
-                  <i style={{ background: item[5] }}>{item[4]}</i>
+            {railItems.map((item) => (
+              <article key={item.slug + item.name}>
+                <Link href={`/product/${item.slug}`}>
+                  <img src={item.image} alt={item.name} />
+                  {item.badge ? <i style={{ background: item.badgeColor }}>{item.badge}</i> : null}
                 </Link>
                 <div>
-                  <Link href="/product/mor-mukut-peela-poshak">{item[1]}</Link>
-                  <span>{item[2]}</span>
-                  <em>Arrives by {item[3]}</em>
-                  <p><strong>{item[6]}</strong><Link href="/product/mor-mukut-peela-poshak">Add name</Link></p>
+                  <Link href={`/product/${item.slug}`}>{item.name}</Link>
+                  <span>{item.tier}</span>
+                  {item.eta ? <em>Arrives by {item.eta}</em> : null}
+                  <p><strong>{item.price}</strong><Link href={`/product/${item.slug}`}>Add name</Link></p>
                 </div>
               </article>
             ))}
@@ -269,7 +404,7 @@ export function HomePage() {
           ))}
         </ol>
         <p className="dk-v5-actions">
-          <a className="dk-v5-wa" href="https://wa.me/918285003300" target="_blank" rel="noopener noreferrer">Start on WhatsApp</a>
+          <a className="dk-v5-wa" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">Start on WhatsApp</a>
           <Link className="dk-btn dk-btn-ghost" href="/custom">Fill the design brief</Link>
         </p>
       </section>
@@ -278,7 +413,7 @@ export function HomePage() {
         <h2>Shop by colour</h2>
         <div>
           {COLOURS.map(([color, label]) => (
-            <Link key={label} href="/collections">
+            <Link key={label} href={`/collections?colour=${encodeURIComponent(label)}`}>
               <i style={{ background: color }} />
               {label}
             </Link>
@@ -286,34 +421,28 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="dk-v5-watch">
-        <div className="dk-v5-head">
-          <div>
-            <h2>Watch the seva</h2>
-            <p>From the karigar’s frame to your mandir</p>
+      {videos.length ? <Filmstrip videos={videos} /> : null}
+
+      {reviews.length ? (
+        <section className="dk-v5-reviews">
+          <div className="dk-v5-head">
+            <div>
+              <h2>From the mandir</h2>
+              <p>Notes from homes that dress Him in DivineKraft.</p>
+            </div>
           </div>
-          <Link href="/journal">Follow us on Instagram & YouTube →</Link>
-        </div>
-        <div className="dk-v5-films">
-          <Link href="/about">
-            <img src="/images/karigar-hands.jpg" alt="A karigar stitching zari" />
-            <span><small>Featured film</small><strong>How a DivineKraft poshak is made</strong></span>
-          </Link>
           <div>
-            {[
-              ["/images/zari-detail.jpg", "A karigar at the adda"],
-              ["/images/vrindavan-dawn.jpg", "Temple shringaar, Vrindavan"],
-              ["/images/keepsake-box.jpg", "Unboxing a keepsake set"],
-              ["/images/diya-marigold.jpg", "Seva at the mandir"],
-            ].map(([src, label]) => (
-              <Link key={label} href="/journal">
-                <img src={src} alt="" />
-                <span>{label}</span>
-              </Link>
+            {reviews.map((review) => (
+              <article key={review.quote}>
+                <span>{"★".repeat(review.rating)}{"☆".repeat(Math.max(0, 5 - review.rating))}</span>
+                <p>{review.quote}</p>
+                <strong>{review.name}</strong>
+                {review.city ? <em>{review.city}</em> : null}
+              </article>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
 
     </main>
   );

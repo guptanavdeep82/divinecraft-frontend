@@ -1,11 +1,15 @@
 import type { Metadata } from "next";
+import { ContentPage } from "@/components/ContentPage";
 import { Screen } from "@/components/Screen";
+import { getPage } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Policies",
-  description: "Made-to-order, size redo, shipping and payment promises.",
+  description: "Made-to-order, remakes, payment and shipping.",
 };
 
-export default function Page() {
-  return <Screen name="policies" />;
+export default async function Page() {
+  const page = await getPage("policies");
+  if (!page) return <Screen name="policies" />;
+  return <ContentPage page={page} />;
 }

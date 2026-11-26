@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import type { ShopCategory } from "@/lib/catalog";
+import { cartCount, CART_EVENT, readCart } from "@/lib/cart";
+import { readWishlist, WISH_EVENT } from "@/lib/wishlist";
 
 const SHEET = [
   {
@@ -39,7 +42,7 @@ const TABS = [
   { href: "/", label: "Home" },
   { href: "/collections", label: "Shop" },
   { href: "/custom", label: "Custom" },
-  { href: "/cart", label: "Cart", badge: "2" },
+  { href: "/cart", label: "Cart" },
   { href: "/account", label: "Account" },
 ];
 
@@ -111,12 +114,61 @@ function TabIcon({ name }: { name: string }) {
   );
 }
 
-export function SiteHeader() {
+const FALLBACK_CATS: ShopCategory[] = [
+  { name: "Home Poshak", slug: "" },
+  { name: "Pichwai", slug: "" },
+  { name: "Shringaar", slug: "" },
+  { name: "Temple Dresses", slug: "" },
+];
+
+function CategoryLinks({ categories, current }: { categories: ShopCategory[]; current?: string | null }) {
+  const live = categories.filter((category) => category.slug);
+  const items = live.length ? live : FALLBACK_CATS;
+
+  return (
+    <>
+      {items.map((category) => (
+        <Link
+          key={category.slug || category.name}
+          href={category.slug ? `/collections?category=${encodeURIComponent(category.slug)}` : "/collections"}
+          className={current && current === category.slug ? "is-on" : undefined}
+        >
+          {category.name}
+        </Link>
+      ))}
+      <Link href="/custom">Custom Design</Link>
+      <Link href="/journal">Journal</Link>
+    </>
+  );
+}
+
+function CategoryNav({ categories }: { categories: ShopCategory[] }) {
+  return <CategoryLinks categories={categories} current={useSearchParams().get("category")} />;
+}
+
+export function SiteHeader({ announce, categories = [] }: { announce?: string[]; categories?: ShopCategory[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
+  const [saved, setSaved] = useState(0);
+  const [inCart, setInCart] = useState(0);
 
   useEffect(() => {
     setOpen(false);
+    setSignedIn(Boolean(localStorage.getItem("dk-token")));
+    const sync = () => {
+      setSaved(readWishlist().length);
+      setInCart(cartCount(readCart()));
+    };
+    sync();
+    window.addEventListener(WISH_EVENT, sync);
+    window.addEventListener(CART_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(WISH_EVENT, sync);
+      window.removeEventListener(CART_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -132,40 +184,58 @@ export function SiteHeader() {
     };
   }, [open]);
 
+  const lines = (announce ?? []).map((line) => line.trim()).filter(Boolean);
+  const announcement = lines.length
+    ? lines
+    : [
+        "Sardi Seva is live: velvet & woollen poshaks",
+        "His name embroidered free",
+        "Free shipping above ₹2,499",
+        "Vivah Panchami: order by 28 Nov",
+      ];
+
   return (
     <>
       <div className="dk-announce">
-        <span>Sardi Seva is live: velvet &amp; woollen poshaks</span>
-        <span className="dk-announce-gold">His name embroidered free</span>
-        <span>Free shipping above ₹2,499</span>
-        <span>Vivah Panchami: order by 28 Nov</span>
+        {announcement.map((line, index) => (
+          <span key={line} className={index === 1 ? "dk-announce-gold" : undefined}>{line}</span>
+        ))}
       </div>
       <header>
         <div className="dk-bar">
           <Link href="/" aria-label="DivineKraft home">
             <img className="dk-logo" src="/images/logo-wordmark.png" alt="DivineKraft" />
           </Link>
-          <form className="dk-find" role="search" aria-label="Search" onSubmit={(event) => event.preventDefault()}>
+          <form
+            className="dk-find"
+            role="search"
+            aria-label="Search the shop"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const value = String(new FormData(event.currentTarget).get("q") || "");
+              window.dispatchEvent(new CustomEvent("dk-open-search", { detail: value }));
+            }}
+          >
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E4E44" strokeWidth="1.7">
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-4-4" />
             </svg>
-            <input readOnly placeholder="Search for poshak, deity, pichwai, mukut… or in हिंदी" aria-label="Search poshaks" />
+            <input name="q" placeholder="Search for poshak, deity, pichwai, mukut… or in हिंदी" aria-label="Search poshaks" />
             <button type="submit">Search</button>
           </form>
           <Link href="/account" className="dk-pill">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
-            <span>Login</span>
+            <span>{signedIn ? "Account" : "Login"}</span>
           </Link>
           <Link href="/wishlist" className="dk-pill">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" /></svg>
             <span>Wishlist</span>
-            <b>5</b>
+            {saved ? <b>{saved}</b> : null}
           </Link>
           <Link href="/cart" className="dk-pill">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M5 7h14l-1.5 12h-11z" /><path d="M9 7a3 3 0 0 1 6 0" /></svg>
             <span>Cart</span>
-            <b>2</b>
+            {inCart ? <b>{inCart}</b> : null}
           </Link>
           <div className="dk-tools">
             <button
@@ -185,7 +255,7 @@ export function SiteHeader() {
                 <path d="M20 20l-4-4" />
               </svg>
             </Icon>
-            <Icon label="Wishlist" href="/wishlist" badge="5">
+            <Icon label="Wishlist" href="/wishlist" badge={saved ? String(saved) : undefined}>
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2A1A14" strokeWidth="1.6" aria-hidden="true">
                 <path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" />
               </svg>
@@ -196,7 +266,7 @@ export function SiteHeader() {
                 <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" />
               </svg>
             </Icon>
-            <Icon label="Cart" href="/cart" badge="2">
+            <Icon label="Cart" href="/cart" badge={inCart ? String(inCart) : undefined}>
               <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#2A1A14" strokeWidth="1.6" aria-hidden="true">
                 <path d="M5 7h14l-1.5 12h-11z" />
                 <path d="M9 7a3 3 0 0 1 6 0" />
@@ -208,12 +278,9 @@ export function SiteHeader() {
           </div>
         </div>
         <nav className="dk-cats" aria-label="Categories">
-          <Link href="/collections">Home Poshak</Link>
-          <Link href="/collections">Pichwai</Link>
-          <Link href="/collections">Shringaar</Link>
-          <Link href="/collections">Temple Dresses</Link>
-          <Link href="/custom">Custom Design</Link>
-          <Link href="/collections" className="is-green">Sardi Seva</Link>
+          <Suspense fallback={<CategoryLinks categories={categories} />}>
+            <CategoryNav categories={categories} />
+          </Suspense>
         </nav>
       </header>
       {open ? (
@@ -236,6 +303,16 @@ export function SiteHeader() {
               {SHEET.map((group) => (
                 <section key={group.title}>
                   <p>{group.title}</p>
+                  {group.title === "Shop"
+                    ? categories.filter((category) => category.slug).map((category) => (
+                        <Link key={category.slug} href={`/collections?category=${encodeURIComponent(category.slug)}`} onClick={() => setOpen(false)}>
+                          <span>{category.name}</span>
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                            <path d="M9 6l6 6-6 6" />
+                          </svg>
+                        </Link>
+                      ))
+                    : null}
                   {group.links.map((link) => (
                     <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
                       <span>{link.label}</span>
@@ -260,7 +337,7 @@ export function SiteHeader() {
             <Link key={tab.href} href={tab.href} className={active ? "is-active" : undefined} aria-current={active ? "page" : undefined}>
               <TabIcon name={tab.label} />
               <span>{tab.label}</span>
-              {tab.badge ? <b>{tab.badge}</b> : null}
+              {tab.label === "Cart" && inCart ? <b>{inCart}</b> : null}
             </Link>
           );
         })}

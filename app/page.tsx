@@ -1,11 +1,26 @@
 import type { Metadata } from "next";
 import { HomePage } from "@/components/HomePage";
+import { getHome, type CatalogProduct, type HomeBanner, type HomeReview, type HomeVideo } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Poshaks for your Thakurji",
   description: "Shop handmade poshaks from Vrindavan. Mor Mukut Peela from ₹4,850, plus Nitya, Utsav, Heirloom and Jugal Jodi sets, stitched after you order.",
 };
 
-export default function Page() {
-  return <HomePage />;
+export default async function Page() {
+  const payload = await getHome();
+  const home = payload
+    ? {
+        whatsapp: payload.settings.whatsapp || "918285003300",
+        banners: payload.banners as HomeBanner[],
+        tabs: payload.tabs.map((tab) => ({
+          name: tab.name,
+          products: tab.products as CatalogProduct[],
+        })),
+        reviews: (payload.reviews ?? []) as HomeReview[],
+        videos: (payload.videos ?? []) as HomeVideo[],
+      }
+    : null;
+
+  return <HomePage home={home} />;
 }

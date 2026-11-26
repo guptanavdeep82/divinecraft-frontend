@@ -56,11 +56,24 @@ export function Enhance() {
   const [toast, setToast] = useState("");
 
   useEffect(() => {
-    fetch("/search-index.json")
-      .then((res) => res.json())
-      .then((data: Hit[]) => setIndex(data))
-      .catch(() => setIndex([]));
+    const onOpen = (event: Event) => {
+      setQuery((event as CustomEvent<string>).detail || "");
+      setOpen(true);
+    };
+    window.addEventListener("dk-open-search", onOpen);
+    return () => window.removeEventListener("dk-open-search", onOpen);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const handle = window.setTimeout(() => {
+      fetch(`/api/search?q=${encodeURIComponent(query)}`)
+        .then((res) => res.json())
+        .then((data: Hit[]) => setIndex(Array.isArray(data) ? data : []))
+        .catch(() => setIndex([]));
+    }, 120);
+    return () => window.clearTimeout(handle);
+  }, [open, query]);
 
   useEffect(() => {
     setOpen(false);
@@ -275,11 +288,7 @@ export function Enhance() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const hits = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = q ? index.filter((item) => `${item.title} ${item.kind}`.toLowerCase().includes(q)) : index;
-    return list.slice(0, 8);
-  }, [index, query]);
+  const hits = useMemo(() => index.slice(0, 8), [index]);
 
   return (
     <>

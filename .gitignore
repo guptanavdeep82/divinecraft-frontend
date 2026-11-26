@@ -5,3 +5,5 @@ out
 _artifact.html
 _canvas.json
 _blobs.txt
+tsconfig.tsbuildinfo
+backend

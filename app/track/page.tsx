@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
-import { Screen } from "@/components/Screen";
+import { Suspense } from "react";
+import { TrackOrder } from "@/components/TrackOrder";
 
 export const metadata: Metadata = {
   title: "Track your order",
-  description: "Follow each stage from sketch to the keepsake box.",
+  description: "Follow a DivineKraft parcel with the order number and phone.",
 };
 
 export default function Page() {
-  return <Screen name="track" />;
+  return (
+    <Suspense fallback={<main className="dk-panel"><p>Opening tracking…</p></main>}>
+      <TrackOrder />
+    </Suspense>
+  );
 }

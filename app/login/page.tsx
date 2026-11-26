@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Screen } from "@/components/Screen";
+import { SignForm } from "@/components/SignForm";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in with a one-time code on your mobile number.",
+  description: "Sign in to see your DivineKraft orders.",
 };
 
 export default function Page() {
-  return <Screen name="login" />;
+  return <SignForm mode="login" />;
 }

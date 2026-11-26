@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { Screen } from "@/components/Screen";
+import { ConfirmationView } from "@/components/ConfirmationView";
 
 export const metadata: Metadata = {
-  title: "Order confirmed",
-  description: "Your poshak is confirmed. The karigar begins only after the name is approved.",
+  title: "Order confirmation",
+  description: "Your DivineKraft order receipt.",
 };
 
 export default function Page() {
-  return <Screen name="confirmation" />;
+  return <ConfirmationView />;
 }
