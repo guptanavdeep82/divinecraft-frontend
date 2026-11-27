@@ -136,7 +136,7 @@ export function Enhance() {
       }
 
       const tab = target.closest<HTMLElement>('[role="tab"]');
-      if (tab) {
+      if (tab && !tab.closest(".dk-v5")) {
         event.preventDefault();
         const label = (tab.textContent || "").split("·")[0].trim();
         document.querySelectorAll<HTMLElement>('[role="tab"]').forEach((item) => {

@@ -321,7 +321,7 @@ export function HomePage({ home }: { home?: HomeData | null }) {
         </div>
         <div className="dk-v5-tabs" role="tablist">
           {tabNames.map((label, index) => (
-            <button key={label} type="button" role="tab" aria-selected={tab === index} className={tab === index ? "is-on" : undefined} onClick={() => setTab(index)}>
+            <button key={label} type="button" role="tab" aria-selected={tab === index} className={tab === index ? "is-on" : undefined} onClick={() => { setTab(index); if (rail.current) rail.current.scrollLeft = 0; }}>
               {label}
             </button>
           ))}
@@ -338,8 +338,7 @@ export function HomePage({ home }: { home?: HomeData | null }) {
                 <div>
                   <Link href={`/product/${item.slug}`}>{item.name}</Link>
                   <span>{item.tier}</span>
-                  {item.eta ? <em>Arrives by {item.eta}</em> : null}
-                  <p><strong>{item.price}</strong><Link href={`/product/${item.slug}`}>Add name</Link></p>
+                  <p><strong>{item.price}</strong></p>
                 </div>
               </article>
             ))}
