@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FaqList } from "@/components/FaqList";
 import type { BlogPost, CatalogProduct, HomeBanner, HomeReview, HomeVideo, ShopFaq } from "@/lib/catalog";
 
@@ -58,6 +58,53 @@ function youtubeId(url: string) {
 }
 
 function Filmstrip({ videos }: { videos: HomeVideo[] }) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+
+  useEffect(() => {
+    const cleanups: Array<() => void> = [];
+
+    videoRefs.current.forEach((video) => {
+      if (!video) return;
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+
+      const ensurePlay = () => {
+        if (video.paused) {
+          void video.play().catch(() => {});
+        }
+      };
+
+      ensurePlay();
+      video.addEventListener("loadeddata", ensurePlay);
+      video.addEventListener("canplay", ensurePlay);
+      video.addEventListener("ended", ensurePlay);
+
+      const onVisible = () => {
+        if (document.visibilityState === "visible") ensurePlay();
+      };
+      document.addEventListener("visibilitychange", onVisible);
+
+      cleanups.push(() => {
+        video.removeEventListener("loadeddata", ensurePlay);
+        video.removeEventListener("canplay", ensurePlay);
+        video.removeEventListener("ended", ensurePlay);
+        document.removeEventListener("visibilitychange", onVisible);
+      });
+    });
+
+    return () => cleanups.forEach((fn) => fn());
+  }, [videos]);
+
+  const scrollBy = (direction: -1 | 1) => {
+    const row = rowRef.current;
+    if (!row) return;
+    const card = row.querySelector("article");
+    const amount = card ? card.getBoundingClientRect().width + 8 : 220;
+    row.scrollBy({ left: direction * amount * 2, behavior: "smooth" });
+  };
+
   return (
     <section className="dk-v5-reel">
       <div className="dk-v5-head">
@@ -66,23 +113,52 @@ function Filmstrip({ videos }: { videos: HomeVideo[] }) {
           <p>Every clip plays together. Tap one to open the poshak.</p>
         </div>
       </div>
-      <div className="dk-v5-mosaic">
-        {videos.map((clip) => {
-          const youtube = clip.video ? youtubeId(clip.video) : null;
-          return (
-            <Link key={clip.title} href={clip.href || "/collections"} aria-label={clip.title}>
-              {youtube ? (
-                <iframe src={`https://www.youtube.com/embed/${youtube}?autoplay=1&mute=1&loop=1&playlist=${youtube}&controls=0`} title={clip.title} allow="autoplay; encrypted-media" />
-              ) : clip.video ? (
-                <video src={clip.video} poster={clip.poster} muted loop playsInline autoPlay />
-              ) : (
-                <img src={clip.poster} alt="" />
-              )}
-              <b>{clip.label}</b>
-              <span>{clip.title}</span>
-            </Link>
-          );
-        })}
+      <div className="dk-v5-reel-stage">
+        <button type="button" className="dk-v5-reel-arrow is-prev" aria-label="Previous clips" onClick={() => scrollBy(-1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" />
+          </svg>
+        </button>
+        <div className="dk-v5-reel-row" ref={rowRef}>
+          {videos.map((clip, index) => {
+            const youtube = clip.video ? youtubeId(clip.video) : null;
+            return (
+              <article key={`${clip.href}-${clip.title}-${index}`}>
+                <Link href={clip.href || "/collections"} aria-label={clip.title}>
+                  {youtube ? (
+                    <iframe
+                      src={`https://www.youtube.com/embed/${youtube}?autoplay=1&mute=1&controls=0&playsinline=1&loop=1&playlist=${youtube}&modestbranding=1&rel=0`}
+                      title={clip.title}
+                      allow="autoplay; encrypted-media; picture-in-picture"
+                      loading="eager"
+                    />
+                  ) : clip.video ? (
+                    <video
+                      ref={(node) => {
+                        videoRefs.current[index] = node;
+                      }}
+                      src={clip.video}
+                      poster={clip.poster || undefined}
+                      muted
+                      loop
+                      playsInline
+                      autoPlay
+                      preload="auto"
+                    />
+                  ) : (
+                    <img src={clip.poster} alt="" />
+                  )}
+                  <b>{clip.label}</b>
+                </Link>
+              </article>
+            );
+          })}
+        </div>
+        <button type="button" className="dk-v5-reel-arrow is-next" aria-label="Next clips" onClick={() => scrollBy(1)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </button>
       </div>
     </section>
   );

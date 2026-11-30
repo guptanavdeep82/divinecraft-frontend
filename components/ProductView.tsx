@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, MouseEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import type { CatalogProduct } from "@/lib/catalog";
 import { WishlistButton } from "@/components/WishlistButton";
 import { addToCart } from "@/lib/cart";
@@ -54,7 +54,7 @@ export function ProductView({ product, whatsapp, suggestions = [] }: { product: 
   const [photo, setPhoto] = useState(0);
   const [size, setSize] = useState(sizes[0] ?? "");
   const [colour, setColour] = useState(swatches[0]?.name ?? product.colour ?? "");
-  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  const [zoom, setZoom] = useState<{ left: number; top: number; size: string; pos: string } | null>(null);
   const [drawer, setDrawer] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
@@ -156,13 +156,32 @@ export function ProductView({ product, whatsapp, suggestions = [] }: { product: 
   const activeImage = images[photo] || product.image;
   const stars = "★".repeat(Math.round(product.rating || 0));
 
-  function onMove(event: MouseEvent<HTMLDivElement>) {
+  function onMove(clientX: number, clientY: number) {
     const frame = frameRef.current;
-    if (!frame) return;
-    const box = frame.getBoundingClientRect();
+    const img = frame?.querySelector("img");
+    if (!frame || !img) return;
+    const box = img.getBoundingClientRect();
+    const naturalW = img.naturalWidth || box.width;
+    const naturalH = img.naturalHeight || box.height;
+    const scale = Math.min(box.width / naturalW, box.height / naturalH);
+    const width = naturalW * scale;
+    const height = naturalH * scale;
+    const left = box.left + (box.width - width) / 2;
+    const top = box.top + (box.height - height) / 2;
+    const rx = (clientX - left) / width;
+    const ry = (clientY - top) / height;
+    if (rx < 0 || ry < 0 || rx > 1 || ry > 1) {
+      setZoom(null);
+      return;
+    }
+    const lens = 168;
+    const factor = 2.6;
+    const host = frame.getBoundingClientRect();
     setZoom({
-      x: ((event.clientX - box.left) / box.width) * 100,
-      y: ((event.clientY - box.top) / box.height) * 100,
+      left: clientX - host.left - lens / 2,
+      top: clientY - host.top - lens / 2,
+      size: `${width * factor}px ${height * factor}px`,
+      pos: `${-(rx * width * factor - lens / 2)}px ${-(ry * height * factor - lens / 2)}px`,
     });
   }
 
@@ -180,16 +199,24 @@ export function ProductView({ product, whatsapp, suggestions = [] }: { product: 
           <div
             className="dk-stage"
             ref={frameRef}
-            onMouseMove={onMove}
+            onMouseMove={(event) => onMove(event.clientX, event.clientY)}
             onMouseLeave={() => setZoom(null)}
+            onTouchMove={(event) => {
+              const touch = event.touches[0];
+              if (touch) onMove(touch.clientX, touch.clientY);
+            }}
+            onTouchEnd={() => setZoom(null)}
           >
             <img src={activeImage} alt={product.name} />
             {zoom ? (
               <div
                 className="dk-lens"
                 style={{
+                  left: zoom.left,
+                  top: zoom.top,
                   backgroundImage: `url(${activeImage})`,
-                  backgroundPosition: `${zoom.x}% ${zoom.y}%`,
+                  backgroundSize: zoom.size,
+                  backgroundPosition: zoom.pos,
                 }}
               />
             ) : null}

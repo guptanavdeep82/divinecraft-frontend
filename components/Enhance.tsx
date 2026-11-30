@@ -283,6 +283,79 @@ export function Enhance() {
   }, [router]);
 
   useEffect(() => {
+    const img = document.querySelector<HTMLImageElement>(".dk-pdp-media > img");
+    const media = img?.parentElement;
+    if (!img || !media || media.querySelector(".dk-zoom-lens")) return;
+
+    const lens = document.createElement("div");
+    lens.className = "dk-zoom-lens";
+    lens.setAttribute("aria-hidden", "true");
+    media.append(lens);
+
+    const LENS = 168;
+    const ZOOM = 2.6;
+
+    const photoBox = () => {
+      const box = img.getBoundingClientRect();
+      const style = getComputedStyle(img);
+      const padLeft = parseFloat(style.paddingLeft) || 0;
+      const padRight = parseFloat(style.paddingRight) || 0;
+      const padTop = parseFloat(style.paddingTop) || 0;
+      const padBottom = parseFloat(style.paddingBottom) || 0;
+      const innerW = box.width - padLeft - padRight;
+      const innerH = box.height - padTop - padBottom;
+      const naturalW = img.naturalWidth || innerW;
+      const naturalH = img.naturalHeight || innerH;
+      const scale = Math.min(innerW / naturalW, innerH / naturalH);
+      const width = naturalW * scale;
+      const height = naturalH * scale;
+      return {
+        left: box.left + padLeft + (innerW - width) / 2,
+        top: box.top + padTop + (innerH - height) / 2,
+        width,
+        height,
+      };
+    };
+
+    const place = (clientX: number, clientY: number) => {
+      const area = photoBox();
+      const rx = (clientX - area.left) / area.width;
+      const ry = (clientY - area.top) / area.height;
+      if (rx < 0 || ry < 0 || rx > 1 || ry > 1) {
+        media.classList.remove("is-zooming");
+        return;
+      }
+      const host = media.getBoundingClientRect();
+      media.classList.add("is-zooming");
+      lens.style.left = `${clientX - host.left - LENS / 2}px`;
+      lens.style.top = `${clientY - host.top - LENS / 2}px`;
+      lens.style.backgroundImage = `url("${img.currentSrc || img.src}")`;
+      lens.style.backgroundSize = `${area.width * ZOOM}px ${area.height * ZOOM}px`;
+      lens.style.backgroundPosition = `${-(rx * area.width * ZOOM - LENS / 2)}px ${-(ry * area.height * ZOOM - LENS / 2)}px`;
+    };
+
+    const onMove = (event: MouseEvent) => place(event.clientX, event.clientY);
+    const onTouch = (event: TouchEvent) => {
+      const touch = event.touches[0];
+      if (touch) place(touch.clientX, touch.clientY);
+    };
+    const hide = () => media.classList.remove("is-zooming");
+
+    img.addEventListener("mousemove", onMove);
+    img.addEventListener("mouseleave", hide);
+    img.addEventListener("touchmove", onTouch, { passive: true });
+    img.addEventListener("touchend", hide);
+    return () => {
+      img.removeEventListener("mousemove", onMove);
+      img.removeEventListener("mouseleave", hide);
+      img.removeEventListener("touchmove", onTouch);
+      img.removeEventListener("touchend", hide);
+      lens.remove();
+      media.classList.remove("is-zooming");
+    };
+  }, [pathname]);
+
+  useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(""), 2800);
     return () => window.clearTimeout(timer);

@@ -15,9 +15,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function Page({ params }: Props) {
   const { slug } = await params;
+  if (slug === "mor-mukut-peela-poshak") return <Screen name="product" />;
   const product = await getProduct(slug);
   if (!product) {
-    if (slug === "mor-mukut-peela-poshak") return <Screen name="product" />;
     notFound();
   }
   const settings = await getSettings();

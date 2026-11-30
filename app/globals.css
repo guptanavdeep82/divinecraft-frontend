@@ -17,7 +17,6 @@
 
 html {
   scroll-behavior: smooth;
-  overflow-x: clip;
 }
 
 body {
@@ -3487,6 +3486,7 @@ body.dk-nav-open {
   aspect-ratio: 3 / 4.15;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: #1c120e;
   color: #fff;
   cursor: pointer;
@@ -3494,11 +3494,16 @@ body.dk-nav-open {
 }
 
 .dk-v5-reel-row img,
-.dk-v5-reel-row video {
+.dk-v5-reel-row video,
+.dk-v5-reel-row iframe {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
+  border: 0;
+  pointer-events: none;
 }
 
 .dk-v5-reel-row a::before,
@@ -4190,7 +4195,24 @@ body.dk-nav-open {
 
 @media (max-width: 800px) {
   .dk-buy > section:first-child, .dk-buy-grid, .dk-buy form.dk-buy-rest, .dk-buy form.dk-buy-rest > .dk-buy-fields { grid-template-columns: 1fr; }
+  .dk-buy > section.dk-product:first-child { grid-template-columns: 1fr; }
+  .dk-gallery, .dk-pdp-media { position: static; top: auto; }
+  .dk-buy > section.dk-product .dk-stage > img { height: auto; max-height: 70vh; }
   .dk-buy > section:first-child img { height: auto; max-height: 420px; width: auto; max-width: 100%; margin-inline: auto; }
+  .dk-pdp { flex-direction: column !important; }
+  .dk-pdp-media,
+  .dk-pdp-panel,
+  .dk-page section[style*="gap: 48px"] > div[style*="flex: 1 1 520px"],
+  .dk-page section[style*="gap: 48px"] > div[style*="flex: 1 1 440px"] {
+    position: static !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+  }
+  .dk-pdp-media > img,
+  .dk-page section[style*="gap: 48px"] > div[style*="flex: 1 1 520px"] > img {
+    height: auto !important;
+    max-height: 72vh !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -4243,9 +4265,15 @@ body.dk-nav-open {
 .dk-v5-hero-art { min-height: 380px; }
 .dk-v5-orb { width: min(460px, 78%); }
 
-.dk-v5-promise, .dk-v5-perks, .dk-v5-edit, .dk-v5-journal, .dk-v5-home-faq, .dk-v5-reel {
+.dk-v5-promise, .dk-v5-perks, .dk-v5-edit, .dk-v5-journal, .dk-v5-home-faq {
   width: 100%;
   padding: 48px clamp(16px, 2.5vw, 48px);
+  background: #fff;
+}
+
+.dk-v5-reel {
+  width: 100%;
+  padding: 48px 0 56px;
   background: #fff;
 }
 .dk-v5-promise > div:last-child, .dk-v5-perks {
@@ -4359,24 +4387,70 @@ body.dk-nav-open {
 .dk-shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; }
 .dk-shop-grid em { font-style: normal; color: #8a6416; font-size: 13px; }
 
-.dk-product { display: grid; grid-template-columns: minmax(280px, 1.1fr) minmax(280px, 0.9fr); gap: 28px; }
-.dk-gallery { display: grid; grid-template-columns: 72px 1fr; gap: 12px; }
+.dk-product { display: grid; grid-template-columns: minmax(280px, 1.1fr) minmax(280px, 0.9fr); gap: 28px; align-items: start; }
+.dk-buy > section.dk-product:first-child {
+  grid-template-columns: minmax(300px, 1.15fr) minmax(300px, 0.85fr);
+  align-items: start;
+  gap: 28px 36px;
+}
+.dk-gallery {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 12px;
+  position: sticky;
+  top: 88px;
+  align-self: start;
+  height: fit-content;
+  max-height: calc(100vh - 104px);
+}
+.dk-buy > section.dk-product .dk-stage > img {
+  width: 100%;
+  height: min(640px, calc(100vh - 220px));
+  object-fit: contain;
+}
+.dk-pdp { align-items: flex-start !important; }
+.dk-pdp-media,
+.dk-page section[style*="gap: 48px"] > div[style*="flex: 1 1 520px"] {
+  position: sticky !important;
+  top: 84px;
+  align-self: flex-start !important;
+  height: fit-content !important;
+  max-height: calc(100vh - 96px);
+  z-index: 2;
+}
+.dk-pdp-media > img,
+.dk-page section[style*="gap: 48px"] > div[style*="flex: 1 1 520px"] > img {
+  position: static !important;
+  top: auto !important;
+  height: auto !important;
+  max-height: min(46vh, 460px) !important;
+  width: 100%;
+  object-fit: contain;
+  background: #fff;
+}
 .dk-thumbs { display: flex; flex-direction: column; gap: 8px; }
 .dk-thumbs button { padding: 0; border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; }
 .dk-thumbs button.is-on { border-color: var(--maroon); }
 .dk-thumbs img { width: 72px; height: 84px; object-fit: contain; }
-.dk-stage { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 24px; min-height: 420px; overflow: hidden; cursor: crosshair; }
+.dk-stage { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 24px; min-height: 420px; overflow: hidden; cursor: zoom-in; }
 .dk-stage > img { width: 100%; height: 420px; object-fit: contain; border: 0; border-radius: 0; }
+.dk-pdp-media > img { cursor: zoom-in; }
+.dk-zoom-lens,
 .dk-lens {
   position: absolute;
-  inset: 12% 8%;
-  border-radius: 16px;
-  border: 1px solid #e6d9c6;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  box-shadow: 0 10px 28px rgba(42, 26, 20, 0.28), 0 0 0 1px #c9b79a;
+  background-color: #fff;
   background-repeat: no-repeat;
-  background-size: 220%;
   pointer-events: none;
-  box-shadow: 0 12px 30px rgba(42, 26, 20, 0.15);
+  z-index: 5;
+  display: none;
 }
+.dk-pdp-media.is-zooming .dk-zoom-lens,
+.dk-lens { display: block; }
 .dk-swatches, .dk-sizes { display: grid; gap: 8px; }
 .dk-swatches div, .dk-sizes div { display: flex; flex-wrap: wrap; gap: 8px; }
 .dk-swatches button { width: 28px; height: 28px; border-radius: 999px; border: 2px solid #fff; box-shadow: 0 0 0 1px #cdbca4; cursor: pointer; }
@@ -4406,6 +4480,28 @@ body.dk-nav-open {
   .dk-v5-promise > div:last-child, .dk-v5-perks, .dk-v5-journal > div:last-child, .dk-v5-mosaic, .dk-jewels, .dk-v5-edit, .dk-product, .dk-shop-layout, .dk-catalog.dk-shop > div.dk-shop-layout {
     grid-template-columns: 1fr;
   }
+  .dk-buy > section.dk-product:first-child { grid-template-columns: minmax(300px, 1.15fr) minmax(300px, 0.85fr); }
   .dk-gallery { grid-template-columns: 1fr; }
   .dk-thumbs { flex-direction: row; }
+}
+@media (max-width: 1100px) {
+  .dk-page:has(.dk-pdp) { overflow-x: visible; }
+}
+@media (max-width: 800px) {
+  .dk-gallery,
+  .dk-pdp-media,
+  .dk-page section[style*="gap: 48px"] > div[style*="flex: 1 1 520px"] {
+    position: static !important;
+    top: auto !important;
+    max-height: none !important;
+  }
+  .dk-pdp-media > img,
+  .dk-page section[style*="gap: 48px"] > div[style*="flex: 1 1 520px"] > img {
+    position: static !important;
+    top: auto !important;
+    height: auto !important;
+    max-height: 72vh !important;
+  }
+  .dk-buy > section.dk-product:first-child { grid-template-columns: 1fr !important; }
+  .dk-buy > section.dk-product .dk-stage > img { height: auto; max-height: 70vh; }
 }
