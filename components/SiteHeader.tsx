@@ -1,11 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import type { ShopCategory } from "@/lib/catalog";
 import { cartCount, CART_EVENT, readCart } from "@/lib/cart";
 import { readWishlist, WISH_EVENT } from "@/lib/wishlist";
+
+const HEADER_LINKS = [
+  { href: "/about", label: "About Us" },
+  { href: "/contact", label: "Contact Us" },
+  { href: "/journal", label: "Blogs" },
+  { href: "/faq", label: "FAQ" },
+  { href: "/custom", label: "Custom Design" },
+  { href: "/size-guide", label: "Size Guide" },
+];
 
 const SHEET = [
   {
@@ -22,8 +31,8 @@ const SHEET = [
     links: [
       { href: "/custom", label: "How it works" },
       { href: "/#poshaks", label: "The poshaks" },
-      { href: "/journal", label: "Journal" },
-      { href: "/about", label: "About" },
+      { href: "/journal", label: "Blogs" },
+      { href: "/about", label: "About Us" },
       { href: "/size-guide", label: "Size guide" },
     ],
   },
@@ -32,7 +41,7 @@ const SHEET = [
     links: [
       { href: "/faq", label: "FAQ" },
       { href: "/track", label: "Track order" },
-      { href: "/contact", label: "Contact" },
+      { href: "/contact", label: "Contact Us" },
       { href: "/account", label: "My account" },
     ],
   },
@@ -114,47 +123,32 @@ function TabIcon({ name }: { name: string }) {
   );
 }
 
-const FALLBACK_CATS: ShopCategory[] = [
-  { name: "Home Poshak", slug: "" },
-  { name: "Pichwai", slug: "" },
-  { name: "Shringaar", slug: "" },
-  { name: "Temple Dresses", slug: "" },
+function linkOn(href: string, pathname: string) {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+const FALLBACK_PRODUCTS: ShopCategory[] = [
+  { name: "Nitya Seva", slug: "nitya-seva" },
+  { name: "Utsav", slug: "utsav" },
+  { name: "Heirloom", slug: "heirloom" },
+  { name: "Jugal Jodi", slug: "jugal-jodi" },
 ];
-
-function CategoryLinks({ categories, current }: { categories: ShopCategory[]; current?: string | null }) {
-  const live = categories.filter((category) => category.slug);
-  const items = live.length ? live : FALLBACK_CATS;
-
-  return (
-    <>
-      {items.map((category) => (
-        <Link
-          key={category.slug || category.name}
-          href={category.slug ? `/collections?category=${encodeURIComponent(category.slug)}` : "/collections"}
-          className={current && current === category.slug ? "is-on" : undefined}
-        >
-          {category.name}
-        </Link>
-      ))}
-      <Link href="/custom">Custom Design</Link>
-      <Link href="/journal">Journal</Link>
-    </>
-  );
-}
-
-function CategoryNav({ categories }: { categories: ShopCategory[] }) {
-  return <CategoryLinks categories={categories} current={useSearchParams().get("category")} />;
-}
 
 export function SiteHeader({ announce, categories = [] }: { announce?: string[]; categories?: ShopCategory[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [productsOpen, setProductsOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [saved, setSaved] = useState(0);
   const [inCart, setInCart] = useState(0);
+  const productCats = categories.filter((item) => item.slug);
+  const productMenu = productCats.length ? productCats : FALLBACK_PRODUCTS;
+  const productsActive = pathname.startsWith("/collections") || pathname.startsWith("/product");
 
   useEffect(() => {
     setOpen(false);
+    setProductsOpen(false);
     setSignedIn(Boolean(localStorage.getItem("dk-token")));
     const sync = () => {
       setSaved(readWishlist().length);
@@ -184,6 +178,24 @@ export function SiteHeader({ announce, categories = [] }: { announce?: string[];
     };
   }, [open]);
 
+  useEffect(() => {
+    if (!productsOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProductsOpen(false);
+    };
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest(".dk-products")) return;
+      setProductsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("click", onClick);
+    };
+  }, [productsOpen]);
+
   const lines = (announce ?? []).map((line) => line.trim()).filter(Boolean);
   const announcement = lines.length
     ? lines
@@ -206,10 +218,54 @@ export function SiteHeader({ announce, categories = [] }: { announce?: string[];
           <Link href="/" aria-label="DivineKraft home">
             <img className="dk-logo" src="/images/logo-wordmark.png" alt="DivineKraft" />
           </Link>
-          <nav className="dk-cats" aria-label="Categories">
-            <Suspense fallback={<CategoryLinks categories={categories} />}>
-              <CategoryNav categories={categories} />
-            </Suspense>
+          <nav className="dk-cats" aria-label="Main">
+            <div
+              className={`dk-products${productsOpen || productsActive ? " is-open" : ""}`}
+              onMouseEnter={() => setProductsOpen(true)}
+              onMouseLeave={() => setProductsOpen(false)}
+            >
+              <Link
+                href="/collections"
+                className={productsActive || productsOpen ? "is-on" : undefined}
+                aria-expanded={productsOpen}
+                aria-haspopup="true"
+                onClick={() => setProductsOpen(false)}
+              >
+                Products
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              </Link>
+              {productsOpen ? (
+                <div className="dk-products-menu" role="menu" aria-label="Products">
+                  <Link href="/collections" role="menuitem" onClick={() => setProductsOpen(false)}>
+                    All products
+                  </Link>
+                  {productMenu.map((item) => (
+                    <Link
+                      key={item.slug}
+                      href={`/collections?category=${encodeURIComponent(item.slug)}`}
+                      role="menuitem"
+                      onClick={() => setProductsOpen(false)}
+                    >
+                      {item.name}
+                    </Link>
+                  ))}
+                  <Link href="/custom" role="menuitem" onClick={() => setProductsOpen(false)}>
+                    Custom Design
+                  </Link>
+                </div>
+              ) : null}
+            </div>
+            {HEADER_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={linkOn(link.href, pathname) ? "is-on" : undefined}
+              >
+                {link.label}
+              </Link>
+            ))}
           </nav>
           <form
             className="dk-find"

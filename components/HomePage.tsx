@@ -3,7 +3,59 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { FaqList } from "@/components/FaqList";
-import type { BlogPost, CatalogProduct, HomeBanner, HomeReview, HomeVideo, ShopFaq } from "@/lib/catalog";
+import type { BlogPost, CatalogProduct, HomeBanner, HomeReview, HomeVideo, ShopCategory, ShopFaq } from "@/lib/catalog";
+
+type CircleCat = { name: string; href: string; image: string; badge?: string };
+
+const CIRCLE_IMAGES: Record<string, string> = {
+  "nitya-seva": "/images/211bc59b6dde1cddf12b721c44fcf19a.jpg",
+  utsav: "/images/99c51cc19ef35e1464d8d2573846f133.jpg",
+  heirloom: "/images/00f81a265cffcaef86d2d0fd56a349a7.jpg",
+  "jugal-jodi": "/images/jugal-poshaks.jpg",
+};
+
+const CIRCLE_POOL = [
+  "/images/99c51cc19ef35e1464d8d2573846f133.jpg",
+  "/images/keepsake-box.jpg",
+  "/images/laddu-gopal-dressed.jpg",
+  "/images/099df3db2817e17bf0bce51733883d0c.jpg",
+  "/images/4da02c408340cca173272c167cabc92e.jpg",
+  "/images/jugal-poshaks.jpg",
+  "/images/b5989acf165fdf017276f956966c1925.jpg",
+  "/images/diya-marigold.jpg",
+];
+
+const FALLBACK_CIRCLES: CircleCat[] = [
+  { name: "Nitya Seva", href: "/collections?category=nitya-seva", image: CIRCLE_IMAGES["nitya-seva"] },
+  { name: "Utsav", href: "/collections?category=utsav", image: CIRCLE_IMAGES.utsav },
+  { name: "Under ₹2,499", href: "/collections?max=2499", image: CIRCLE_POOL[2], badge: "Under ₹2,499" },
+  { name: "Heirloom", href: "/collections?category=heirloom", image: CIRCLE_IMAGES.heirloom },
+  { name: "Jugal Jodi", href: "/collections?category=jugal-jodi", image: CIRCLE_IMAGES["jugal-jodi"] },
+  { name: "Sardi Seva", href: "/collections", image: "/images/00f81a265cffcaef86d2d0fd56a349a7.jpg" },
+  { name: "Vivah Panchami", href: "/collections", image: "/images/099df3db2817e17bf0bce51733883d0c.jpg" },
+  { name: "Custom Design", href: "/custom", image: "/images/6c8b5180806f0b3f31905b7b0831b0be.jpg" },
+];
+
+function buildCircles(categories: ShopCategory[]): CircleCat[] {
+  const live = categories.filter((item) => item.slug);
+  if (!live.length) return FALLBACK_CIRCLES;
+
+  const fromApi = live.map((item, index) => ({
+    name: item.name,
+    href: `/collections?category=${encodeURIComponent(item.slug)}`,
+    image: CIRCLE_IMAGES[item.slug] || CIRCLE_POOL[index % CIRCLE_POOL.length],
+  }));
+
+  const extras: CircleCat[] = [
+    { name: "Under ₹2,499", href: "/collections?max=2499", image: CIRCLE_POOL[2], badge: "Under ₹2,499" },
+    { name: "Sardi Seva", href: "/collections", image: "/images/00f81a265cffcaef86d2d0fd56a349a7.jpg" },
+    { name: "Vivah Panchami", href: "/collections", image: "/images/099df3db2817e17bf0bce51733883d0c.jpg" },
+    { name: "Custom Design", href: "/custom", image: "/images/6c8b5180806f0b3f31905b7b0831b0be.jpg" },
+    { name: "Gifting", href: "/collections", image: "/images/keepsake-box.jpg" },
+  ];
+
+  return [...fromApi, ...extras].slice(0, 8);
+}
 
 type RailItem = {
   slug: string;
@@ -24,6 +76,7 @@ type HomeData = {
   videos?: HomeVideo[];
   blogs?: BlogPost[];
   faqs?: ShopFaq[];
+  categories?: ShopCategory[];
 };
 
 const FALLBACK_FAQS: ShopFaq[] = [
@@ -266,7 +319,7 @@ const COLOURS = [
   ["#7A1E2C", "Maroon"],
 ];
 
-export function HomePage({ home }: { home?: HomeData | null }) {
+export function HomePage({ home, categories = [] }: { home?: HomeData | null; categories?: ShopCategory[] }) {
   const slides = home?.banners?.length ? home.banners : SLIDES;
   const tabNames = home?.tabs?.length ? home.tabs.map((tab) => tab.name) : [...TABS];
   const lists: RailItem[][] = home?.tabs?.length
@@ -288,6 +341,7 @@ export function HomePage({ home }: { home?: HomeData | null }) {
   const blogs = home?.blogs?.length ? home.blogs : FALLBACK_BLOGS;
   const faqs = home?.faqs?.length ? home.faqs : FALLBACK_FAQS;
   const videos = home?.videos?.length ? home.videos : home ? [] : FALLBACK_VIDEOS;
+  const circles = buildCircles(home?.categories?.length ? home.categories : categories);
   const [slide, setSlide] = useState(0);
   const [tab, setTab] = useState(0);
   const rail = useRef<HTMLDivElement>(null);
@@ -332,6 +386,18 @@ export function HomePage({ home }: { home?: HomeData | null }) {
           </div>
         </div>
       </section>
+
+      <nav className="dk-v5-circles" aria-label="Shop categories">
+        {circles.map((item) => (
+          <Link key={item.name} href={item.href} className="dk-v5-circle">
+            <span className="dk-v5-circle-media">
+              <img src={item.image} alt="" />
+              {item.badge ? <b>{item.badge}</b> : null}
+            </span>
+            <em>{item.name}</em>
+          </Link>
+        ))}
+      </nav>
 
       <section className="dk-v5-deity">
         <div className="dk-v5-head">

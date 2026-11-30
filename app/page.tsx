@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { HomePage } from "@/components/HomePage";
-import { getBlogs, getFaqs, getHome, type CatalogProduct, type HomeBanner, type HomeReview, type HomeVideo } from "@/lib/catalog";
+import { getBlogs, getCategories, getFaqs, getHome, type CatalogProduct, type HomeBanner, type HomeReview, type HomeVideo } from "@/lib/catalog";
 
 export const metadata: Metadata = {
   title: "Poshaks for your Thakurji",
@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Page() {
-  const [payload, blogs, faqs] = await Promise.all([getHome(), getBlogs(), getFaqs()]);
+  const [payload, blogs, faqs, categories] = await Promise.all([getHome(), getBlogs(), getFaqs(), getCategories()]);
   const home = payload
     ? {
         whatsapp: payload.settings.whatsapp || "918285003300",
@@ -21,8 +21,9 @@ export default async function Page() {
         videos: (payload.videos ?? []) as HomeVideo[],
         blogs: blogs ?? [],
         faqs: faqs ?? [],
+        categories: categories ?? [],
       }
     : null;
 
-  return <HomePage home={home} />;
+  return <HomePage home={home} categories={categories ?? []} />;
 }
