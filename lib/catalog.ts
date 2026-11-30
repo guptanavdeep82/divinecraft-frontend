@@ -8,9 +8,15 @@ export type CatalogProduct = {
   badge_color: string;
   eta: string | null;
   image: string;
+  gallery?: string[];
+  video?: string | null;
   description: string | null;
   deity: string | null;
   colour: string | null;
+  sizes?: string[];
+  swatches?: { name: string; hex: string }[];
+  rating?: number;
+  review_count?: number;
   category: string | null;
 };
 
@@ -75,10 +81,14 @@ export function getCategories() {
   return read<ShopCategory[]>("/categories");
 }
 
-export function getProducts(filters?: { colour?: string; category?: string }) {
+export function getProducts(filters?: { colour?: string; category?: string; deity?: string; size?: string; rating?: string; max?: string }) {
   const params = new URLSearchParams();
   if (filters?.colour) params.set("colour", filters.colour);
   if (filters?.category) params.set("category", filters.category);
+  if (filters?.deity) params.set("deity", filters.deity);
+  if (filters?.size) params.set("size", filters.size);
+  if (filters?.rating) params.set("rating", filters.rating);
+  if (filters?.max) params.set("max", filters.max);
   const query = params.toString();
   return read<CatalogProduct[]>(`/products${query ? `?${query}` : ""}`);
 }

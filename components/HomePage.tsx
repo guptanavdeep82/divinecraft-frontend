@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import type { CatalogProduct, HomeBanner, HomeReview, HomeVideo } from "@/lib/catalog";
+import { FaqList } from "@/components/FaqList";
+import type { BlogPost, CatalogProduct, HomeBanner, HomeReview, HomeVideo, ShopFaq } from "@/lib/catalog";
 
 type RailItem = {
   slug: string;
@@ -21,7 +22,21 @@ type HomeData = {
   tabs: { name: string; products: CatalogProduct[] }[];
   reviews?: HomeReview[];
   videos?: HomeVideo[];
+  blogs?: BlogPost[];
+  faqs?: ShopFaq[];
 };
+
+const FALLBACK_FAQS: ShopFaq[] = [
+  { question: "How do I send His size?", answer: "Write the height from the base to the crown, the width across the shoulders, and the waist if the poshak closes at the back. A designer confirms the inches on WhatsApp before a cut." },
+  { question: "When do I pay?", answer: "You pay for a ready design at checkout. A custom design is paid only after you approve the sketch." },
+  { question: "Can His name be left off?", answer: "Yes. Embroidery is included when you want it, in Devanagari or English. Leaving the name off is a complete order." },
+];
+
+const FALLBACK_BLOGS: BlogPost[] = [
+  { slug: "a-size-note-before-you-order", title: "A size note before you order", excerpt: "Three numbers are enough for the studio to cut the poshak.", image: "/images/d366a4f2ddf15f4b6365b213c0a74bab.jpg", author: "DivineKraft", published_label: null },
+  { slug: "gold-zari-or-silver-zari", title: "Gold zari or silver zari", excerpt: "Match the metal already on Him, then choose the silk.", image: "/images/b5989acf165fdf017276f956966c1925.jpg", author: "DivineKraft", published_label: null },
+  { slug: "what-a-shringaar-box-is-for", title: "What a shringaar box is for", excerpt: "The poshak is the garment. The box finishes Him.", image: "/images/4da02c408340cca173272c167cabc92e.jpg", author: "DivineKraft", published_label: null },
+];
 
 const FALLBACK_REVIEWS: HomeReview[] = [
   { name: "Meera Sharma", city: "Jaipur", quote: "The peela poshak arrived packed like a seva box. The mukut sits flat, and the zari has not snagged once.", rating: 5 },
@@ -43,63 +58,32 @@ function youtubeId(url: string) {
 }
 
 function Filmstrip({ videos }: { videos: HomeVideo[] }) {
-  const scroller = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState<HomeVideo | null>(null);
-  const playing = open?.video ? youtubeId(open.video) : null;
-
-  function move(direction: number) {
-    const row = scroller.current;
-    const card = row?.querySelector("article");
-    if (!row || !card) return;
-    row.scrollBy({ left: direction * (card.getBoundingClientRect().width + 8), behavior: "smooth" });
-  }
-
   return (
     <section className="dk-v5-reel">
       <div className="dk-v5-head">
         <div>
           <h2>See the seva</h2>
-          <p>Poshak, mukut, zari and the festival sets, up close.</p>
+          <p>Every clip plays together. Tap one to open the poshak.</p>
         </div>
       </div>
-      <div className="dk-v5-reel-stage">
-        <button type="button" className="dk-v5-reel-arrow is-prev" aria-label="Previous" onClick={() => move(-1)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" /></svg>
-        </button>
-        <div className="dk-v5-reel-row" ref={scroller}>
-          {videos.map((clip) => {
-            const file = clip.video && !youtubeId(clip.video) ? clip.video : null;
-            const body = (
-              <>
-                {file ? <video src={file} poster={clip.poster} muted loop playsInline autoPlay /> : <img src={clip.poster} alt="" />}
-                <b>{clip.label}</b>
-              </>
-            );
-            return (
-              <article key={clip.title}>
-                {clip.video ? (
-                  <button type="button" aria-label={clip.title} onClick={() => setOpen(clip)}>{body}</button>
-                ) : (
-                  <Link href={clip.href || "/collections"} aria-label={clip.title}>{body}</Link>
-                )}
-              </article>
-            );
-          })}
-        </div>
-        <button type="button" className="dk-v5-reel-arrow is-next" aria-label="Next" onClick={() => move(1)}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l6 6-6 6" /></svg>
-        </button>
+      <div className="dk-v5-mosaic">
+        {videos.map((clip) => {
+          const youtube = clip.video ? youtubeId(clip.video) : null;
+          return (
+            <Link key={clip.title} href={clip.href || "/collections"} aria-label={clip.title}>
+              {youtube ? (
+                <iframe src={`https://www.youtube.com/embed/${youtube}?autoplay=1&mute=1&loop=1&playlist=${youtube}&controls=0`} title={clip.title} allow="autoplay; encrypted-media" />
+              ) : clip.video ? (
+                <video src={clip.video} poster={clip.poster} muted loop playsInline autoPlay />
+              ) : (
+                <img src={clip.poster} alt="" />
+              )}
+              <b>{clip.label}</b>
+              <span>{clip.title}</span>
+            </Link>
+          );
+        })}
       </div>
-      {open?.video ? (
-        <div className="dk-v5-stage" role="dialog" aria-modal="true" aria-label={open.title}>
-          <button type="button" onClick={() => setOpen(null)}>Close</button>
-          {playing ? (
-            <iframe src={`https://www.youtube.com/embed/${playing}?autoplay=1`} title={open.title} allow="autoplay; encrypted-media" allowFullScreen />
-          ) : (
-            <video src={open.video} poster={open.poster} controls autoPlay />
-          )}
-        </div>
-      ) : null}
     </section>
   );
 }
@@ -195,7 +179,6 @@ function toRail(product: CatalogProduct): RailItem {
 }
 
 const TABS = ["Bestsellers", "New arrivals", "Fastest delivery", "Sardi Seva", "Vivah Panchami picks"];
-const NAMES = ["लल्ला", "कान्हा", "गोपाल", "Lalla", "Kanha"];
 const COLOURS = [
   ["#F2C81B", "Peela"],
   ["#123F6B", "Peacock blue"],
@@ -226,10 +209,11 @@ export function HomePage({ home }: { home?: HomeData | null }) {
       );
   const whatsapp = home?.whatsapp || "918285003300";
   const reviews = home ? home.reviews ?? [] : FALLBACK_REVIEWS;
+  const blogs = home?.blogs?.length ? home.blogs : FALLBACK_BLOGS;
+  const faqs = home?.faqs?.length ? home.faqs : FALLBACK_FAQS;
   const videos = home?.videos?.length ? home.videos : home ? [] : FALLBACK_VIDEOS;
   const [slide, setSlide] = useState(0);
   const [tab, setTab] = useState(0);
-  const [name, setName] = useState("लल्ला");
   const rail = useRef<HTMLDivElement>(null);
   const safeSlide = slide % slides.length;
   const current = slides[safeSlide];
@@ -247,6 +231,11 @@ export function HomePage({ home }: { home?: HomeData | null }) {
             <Link className="dk-v5-line" href="/collections">{current.cta2}</Link>
           </div>
           <em>{current.note}</em>
+          <ul className="dk-v5-facts">
+            <li><b>Handmade</b><span>In Vrindavan</span></li>
+            <li><b>His name</b><span>Embroidered free</span></li>
+            <li><b>Made to order</b><span>Stitched to His size</span></li>
+          </ul>
           <div className="dk-v5-dots">
             <button type="button" aria-label="Previous slide" onClick={() => setSlide((safeSlide + slides.length - 1) % slides.length)}>‹</button>
             {slides.map((item, index) => (
@@ -347,21 +336,26 @@ export function HomePage({ home }: { home?: HomeData | null }) {
         </div>
       </section>
 
-      <section className="dk-v5-name">
-        <div>
-          <h2>Type His name.<br />See it in zari.</h2>
-          <label htmlFor="hisname">What do you call your Thakurji? Embroidered free on every poshak.</label>
-          <input id="hisname" value={name} onChange={(event) => setName(event.target.value)} placeholder="e.g. Lalla, Kanha, गोपाल" />
+      <section className="dk-v5-promise">
+        <div className="dk-v5-head">
           <div>
-            {NAMES.map((item) => (
-              <button key={item} type="button" onClick={() => setName(item)}>{item}</button>
-            ))}
+            <h2>Why families order here</h2>
+            <p>A small studio in Vrindavan. The poshak is cut after you tell us His inches.</p>
           </div>
-          <Link href="/collections">Find a poshak for {name.trim() || "Him"} →</Link>
         </div>
-        <div className="dk-v5-name-plate">
-          <img src="/images/zari-detail.jpg" alt="Gold zari embroidery" />
-          <strong>{name.trim() || "His name"}</strong>
+        <div>
+          {[
+            ["01", "Measured for Him", "Height, shoulder and waist. Two vigrahas called the same size are rarely the same."],
+            ["02", "You approve first", "Nothing is cut until the design and the price are clear on WhatsApp."],
+            ["03", "Stitched after payment", "Zardozi, stones and His name, photographed before it leaves the studio."],
+            ["04", "Packed as seva", "The poshak, mukut and note travel together, ready for the mandir."],
+          ].map(([step, title, copy]) => (
+            <article key={step}>
+              <b>{step}</b>
+              <strong>{title}</strong>
+              <p>{copy}</p>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -371,9 +365,22 @@ export function HomePage({ home }: { home?: HomeData | null }) {
           <p>Complete the shringaar</p>
           <h2>Jewellery matched to His poshak</h2>
           <span>Pick a poshak and we suggest the mukut, kundal and mala that go with it, or make one to match.</span>
-          <div>
-            {["Mor mukut", "Kundal", "Mala & haar", "Bansuri", "Kamarbandh", "Payal & kada"].map((item) => (
-              <Link key={item} href="/collections"><b>{item}</b><em>From ₹650</em></Link>
+          <div className="dk-jewels">
+            {[
+              ["#7A1E2C", "Mor mukut", "Crown"],
+              ["#123F6B", "Kundal", "Ear"],
+              ["#8E1F4A", "Mala & haar", "Mala"],
+              ["#1F5E45", "Bansuri", "Flute"],
+              ["#B5541B", "Kamarbandh", "Band"],
+              ["#8A6416", "Payal & kada", "Anklet"],
+            ].map(([color, title]) => (
+              <Link key={title} href="/collections">
+                <i style={{ background: color }} aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3" /></svg>
+                </i>
+                <b>{title}</b>
+                <em>From ₹650</em>
+              </Link>
             ))}
           </div>
           <p className="dk-v5-actions">
@@ -422,6 +429,30 @@ export function HomePage({ home }: { home?: HomeData | null }) {
 
       {videos.length ? <Filmstrip videos={videos} /> : null}
 
+      <section className="dk-v5-perks">
+        {[
+          ["Free name", "Embroidery in Devanagari or English, included."],
+          ["Pan-India", "Packed and shipped from Vrindavan."],
+          ["WhatsApp", "Size confirmed before a single cut."],
+          ["Festival dates", "Tell us the utsav. The queue can see it."],
+        ].map(([title, copy]) => (
+          <article key={title}>
+            <strong>{title}</strong>
+            <p>{copy}</p>
+          </article>
+        ))}
+      </section>
+
+      <section className="dk-v5-edit">
+        <div>
+          <p>This week in the studio</p>
+          <h2>Peela, ivory and the winter velvet.</h2>
+          <span>Three poshaks the bench is stitching now. Each one can take His name.</span>
+          <Link className="dk-btn" href="/collections">Shop the edit</Link>
+        </div>
+        <img src="/images/zari-detail.jpg" alt="Gold zari on silk" />
+      </section>
+
       {reviews.length ? (
         <section className="dk-v5-reviews">
           <div className="dk-v5-head">
@@ -440,6 +471,40 @@ export function HomePage({ home }: { home?: HomeData | null }) {
               </article>
             ))}
           </div>
+        </section>
+      ) : null}
+
+      {blogs.length ? (
+        <section className="dk-v5-journal">
+          <div className="dk-v5-head">
+            <div>
+              <h2>From the journal</h2>
+              <p>Notes on size, zari and dressing Him for the utsav.</p>
+            </div>
+            <Link href="/journal">All stories →</Link>
+          </div>
+          <div>
+            {blogs.slice(0, 3).map((story) => (
+              <Link key={story.slug} href={`/journal/${story.slug}`}>
+                {story.image ? <img src={story.image} alt="" /> : null}
+                <strong>{story.title}</strong>
+                <span>{story.excerpt}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {faqs.length ? (
+        <section className="dk-v5-home-faq">
+          <div className="dk-v5-head">
+            <div>
+              <h2>Questions before you order</h2>
+              <p>Size, payment, festivals and what happens after you pay.</p>
+            </div>
+            <Link href="/faq">All questions →</Link>
+          </div>
+          <FaqList faqs={faqs} />
         </section>
       ) : null}
 

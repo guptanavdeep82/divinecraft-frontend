@@ -206,6 +206,11 @@ export function SiteHeader({ announce, categories = [] }: { announce?: string[];
           <Link href="/" aria-label="DivineKraft home">
             <img className="dk-logo" src="/images/logo-wordmark.png" alt="DivineKraft" />
           </Link>
+          <nav className="dk-cats" aria-label="Categories">
+            <Suspense fallback={<CategoryLinks categories={categories} />}>
+              <CategoryNav categories={categories} />
+            </Suspense>
+          </nav>
           <form
             className="dk-find"
             role="search"
@@ -216,12 +221,11 @@ export function SiteHeader({ announce, categories = [] }: { announce?: string[];
               window.dispatchEvent(new CustomEvent("dk-open-search", { detail: value }));
             }}
           >
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5E4E44" strokeWidth="1.7">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5E4E44" strokeWidth="1.7">
               <circle cx="11" cy="11" r="7" />
               <path d="M20 20l-4-4" />
             </svg>
-            <input name="q" placeholder="Search for poshak, deity, pichwai, mukut… or in हिंदी" aria-label="Search poshaks" />
-            <button type="submit">Search</button>
+            <input name="q" placeholder="Search poshaks" aria-label="Search poshaks" />
           </form>
           <Link href="/account" className="dk-pill">
             <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>
@@ -277,11 +281,6 @@ export function SiteHeader({ announce, categories = [] }: { announce?: string[];
             </Link>
           </div>
         </div>
-        <nav className="dk-cats" aria-label="Categories">
-          <Suspense fallback={<CategoryLinks categories={categories} />}>
-            <CategoryNav categories={categories} />
-          </Suspense>
-        </nav>
       </header>
       {open ? (
         <div className="dk-sheet-root">
