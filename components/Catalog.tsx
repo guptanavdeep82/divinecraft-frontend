@@ -37,11 +37,48 @@ function hrefFor(current: ShopFilters, patch: ShopFilters, clear = false) {
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
+    <section className="dk-filter-group">
       <h2>{title}</h2>
-      {children}
+      <div className="dk-filter-options">{children}</div>
     </section>
   );
+}
+
+function FilterChoice({
+  href,
+  label,
+  checked,
+  type = "radio",
+  swatch,
+}: {
+  href: string;
+  label: string;
+  checked: boolean;
+  type?: "radio" | "check";
+  swatch?: string;
+}) {
+  return (
+    <Link href={href} className={`dk-filter-choice${checked ? " is-on" : ""}`} aria-checked={checked} role={type === "radio" ? "radio" : "checkbox"}>
+      <span className={`dk-filter-mark is-${type}`} aria-hidden="true" />
+      {swatch ? <i className="dk-filter-swatch" style={{ background: swatch }} aria-hidden="true" /> : null}
+      <em>{label}</em>
+    </Link>
+  );
+}
+
+const COLOUR_HEX: Record<string, string> = {
+  Peela: "#F2C81B",
+  Kesari: "#E07B22",
+  Ivory: "#F3EEE4",
+  Maroon: "#7A1E2C",
+  Firozi: "#2AA9C9",
+  "Tota green": "#2E8B57",
+  "Peacock blue": "#123F6B",
+  "Rani pink": "#C2185B",
+};
+
+function toggle(active: ShopFilters, key: keyof ShopFilters, value: string) {
+  return hrefFor(active, { [key]: active[key] === value ? undefined : value });
 }
 
 export function Catalog({
@@ -73,38 +110,59 @@ export function Catalog({
             <Link href="/collections">Clear all</Link>
           </div>
           <Group title="Category">
-            {categories.map((category) => (
-              <Link key={category.slug} href={hrefFor(active, { category: category.slug })} className={active.category === category.slug ? "is-on" : undefined}>
-                {category.name}
-              </Link>
-            ))}
+            <div role="radiogroup" aria-label="Category">
+              {categories.map((category) => (
+                <FilterChoice
+                  key={category.slug}
+                  href={toggle(active, "category", category.slug)}
+                  label={category.name}
+                  checked={active.category === category.slug}
+                />
+              ))}
+            </div>
           </Group>
           <Group title="Deity">
-            {deities.map((deity) => (
-              <Link key={deity} href={hrefFor(active, { deity })} className={active.deity === deity ? "is-on" : undefined}>{deity}</Link>
-            ))}
+            <div role="radiogroup" aria-label="Deity">
+              {deities.map((deity) => (
+                <FilterChoice key={deity} href={toggle(active, "deity", deity)} label={deity} checked={active.deity === deity} />
+              ))}
+            </div>
           </Group>
           <Group title="Colour">
-            {colours.map((colour) => (
-              <Link key={colour} href={hrefFor(active, { colour })} className={active.colour === colour ? "is-on" : undefined}>{colour}</Link>
-            ))}
+            <div role="radiogroup" aria-label="Colour">
+              {colours.map((colour) => (
+                <FilterChoice
+                  key={colour}
+                  href={toggle(active, "colour", colour)}
+                  label={colour}
+                  checked={active.colour === colour}
+                  swatch={COLOUR_HEX[colour]}
+                />
+              ))}
+            </div>
           </Group>
           <Group title="Size">
-            <div className="dk-filter-sizes">
+            <div className="dk-filter-sizes" role="radiogroup" aria-label="Size">
               {SIZES.map((size) => (
-                <Link key={size} href={hrefFor(active, { size })} className={active.size === size ? "is-on" : undefined}>{size}</Link>
+                <Link key={size} href={toggle(active, "size", size)} className={active.size === size ? "is-on" : undefined} aria-checked={active.size === size} role="radio">
+                  {size}
+                </Link>
               ))}
             </div>
           </Group>
           <Group title="Price">
-            {PRICES.map(([max, label]) => (
-              <Link key={max} href={hrefFor(active, { max })} className={active.max === max ? "is-on" : undefined}>{label}</Link>
-            ))}
+            <div role="radiogroup" aria-label="Price">
+              {PRICES.map(([max, label]) => (
+                <FilterChoice key={max} href={toggle(active, "max", max)} label={label} checked={active.max === max} />
+              ))}
+            </div>
           </Group>
           <Group title="Rating">
-            {RATINGS.map(([rating, label]) => (
-              <Link key={rating} href={hrefFor(active, { rating })} className={active.rating === rating ? "is-on" : undefined}>{label}</Link>
-            ))}
+            <div role="radiogroup" aria-label="Rating">
+              {RATINGS.map(([rating, label]) => (
+                <FilterChoice key={rating} href={toggle(active, "rating", rating)} label={label} checked={active.rating === rating} type="check" />
+              ))}
+            </div>
           </Group>
         </aside>
         <div>

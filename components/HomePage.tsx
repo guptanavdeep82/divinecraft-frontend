@@ -487,15 +487,20 @@ export function HomePage({ home, categories = [] }: { home?: HomeData | null; ca
         </div>
         <div>
           {[
-            ["01", "Measured for Him", "Height, shoulder and waist. Two vigrahas called the same size are rarely the same."],
-            ["02", "You approve first", "Nothing is cut until the design and the price are clear on WhatsApp."],
-            ["03", "Stitched after payment", "Zardozi, stones and His name, photographed before it leaves the studio."],
-            ["04", "Packed as seva", "The poshak, mukut and note travel together, ready for the mandir."],
-          ].map(([step, title, copy]) => (
+            ["01", "Measured for Him", "Height, shoulder and waist. Two vigrahas called the same size are rarely the same.", "/images/laddu-gopal-portrait.jpg", "Measuring Laddu Gopal for a custom poshak"],
+            ["02", "You approve first", "Nothing is cut until the design and the price are clear on WhatsApp.", "/images/6c8b5180806f0b3f31905b7b0831b0be.jpg", "Design sketch approved before stitching"],
+            ["03", "Stitched after payment", "Zardozi, stones and His name, photographed before it leaves the studio.", "/images/karigar-hands.jpg", "Studio hands stitching zardozi"],
+            ["04", "Packed as seva", "The poshak, mukut and note travel together, ready for the mandir.", "/images/keepsake-box.jpg", "Poshak packed as a seva box"],
+          ].map(([step, title, copy, image, alt]) => (
             <article key={step}>
-              <b>{step}</b>
-              <strong>{title}</strong>
-              <p>{copy}</p>
+              <div className="dk-v5-promise-copy">
+                <b>{step}</b>
+                <strong>{title}</strong>
+                <p>{copy}</p>
+              </div>
+              <figure className="dk-v5-promise-shot">
+                <img src={image} alt={alt} />
+              </figure>
             </article>
           ))}
         </div>
