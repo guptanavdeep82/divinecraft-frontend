@@ -662,7 +662,7 @@ export function HomePage({ home, categories = [] }: { home?: HomeData | null; ca
             </div>
             <Link href="/faq">All questions →</Link>
           </div>
-          <FaqList faqs={faqs} />
+          <FaqList faqs={faqs.slice(0, 4)} />
         </section>
       ) : null}
 
