@@ -154,8 +154,8 @@ function Filmstrip({ videos }: { videos: HomeVideo[] }) {
     const row = rowRef.current;
     if (!row) return;
     const card = row.querySelector("article");
-    const amount = card ? card.getBoundingClientRect().width + 8 : 220;
-    row.scrollBy({ left: direction * amount * 2, behavior: "smooth" });
+    const amount = card ? card.getBoundingClientRect().width + 12 : 220;
+    row.scrollBy({ left: direction * amount, behavior: "smooth" });
   };
 
   return (
@@ -578,12 +578,23 @@ export function HomePage({ home, categories = [] }: { home?: HomeData | null; ca
 
       <section className="dk-v5-perks">
         {[
-          ["Free name", "Embroidery in Devanagari or English, included."],
-          ["Pan-India", "Packed and shipped from Vrindavan."],
-          ["WhatsApp", "Size confirmed before a single cut."],
-          ["Festival dates", "Tell us the utsav. The queue can see it."],
-        ].map(([title, copy]) => (
+          ["Free name", "Embroidery in Devanagari or English, included.", "name"],
+          ["Pan-India", "Packed and shipped from Vrindavan.", "ship"],
+          ["WhatsApp", "Size confirmed before a single cut.", "chat"],
+          ["Festival dates", "Tell us the utsav. The queue can see it.", "date"],
+        ].map(([title, copy, icon]) => (
           <article key={title}>
+            <i aria-hidden="true">
+              {icon === "name" ? (
+                <svg viewBox="0 0 24 24"><path d="M4 19l4.2-1.1L19 7.1 16.9 5 6.1 15.8z" /><path d="M13.8 7.2l3 3" /></svg>
+              ) : icon === "ship" ? (
+                <svg viewBox="0 0 24 24"><path d="M3 16l9 4 9-4" /><path d="M3 12l9 4 9-4" /><path d="M3 8l9-4 9 4-9 4z" /></svg>
+              ) : icon === "chat" ? (
+                <svg viewBox="0 0 24 24"><path d="M5 6h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-4 3v-3H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M8 3v4M16 3v4M4 10h16" /></svg>
+              )}
+            </i>
             <strong>{title}</strong>
             <p>{copy}</p>
           </article>
